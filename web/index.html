@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>雀魂牌谱分析 · Mortal Reviewer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">🀄</span><span>牌谱分析</span><small>MORTAL REVIEWER</small></div>
+      <label class="top-field">牌谱
+        <select id="fileSelect"><option value="">加载中…</option></select>
+      </label>
+      <label class="top-field">座位
+        <select id="seatSelect"><option value="0">东</option><option value="1">南</option><option value="2">西</option><option value="3">北</option></select>
+      </label>
+      <button id="analyzeBtn" class="accent">分析</button>
+      <button id="optionsBtn" title="模型、目录与导入设置">选项</button>
+      <span id="status" class="status">就绪</span>
+    </header>
+
+    <main class="workspace">
+      <section class="table-panel">
+        <div class="table" id="table">
+          <!-- 整个牌桌作为一格舞台居中，窗口变化时保持居中 -->
+          <div class="stage" id="stage">
+            <!-- 四家手牌在牌桌外圈（参考雀魂牌谱界面） -->
+            <div class="hand-zone top" id="handTop"></div>
+            <div class="hand-zone left" id="handLeft"></div>
+            <div class="hand-zone right" id="handRight"></div>
+            <div class="hand-zone bottom" id="handBottom"></div>
+
+            <!-- 中央牌桌 -->
+              <div class="board">
+              <div class="river r-top" id="riverTop"></div>
+              <div class="river r-left" id="riverLeft"></div>
+              <div class="river r-right" id="riverRight"></div>
+              <div class="river r-bottom" id="riverBottom"></div>
+
+              <div class="center-core">
+                <div class="score-chip pos-top" id="scoreTop"></div>
+                <div class="score-chip pos-left" id="scoreLeft"></div>
+                <div class="score-chip pos-right" id="scoreRight"></div>
+                <div class="score-chip pos-bottom" id="scoreBottom"></div>
+                <div class="round-box"><div id="roundLabel" class="round-label">东1</div></div>
+                <div id="plyLabel" class="ply-label"></div>
+                <div id="resultLine" class="result-line"></div>
+                <div id="remainingLabel" class="remaining"></div>
+                <div class="core-tiles">
+                  <div id="doraTiles" class="tile-row"></div>
+                  <div id="backTiles" class="tile-row"></div>
+                </div>
+                <div class="source-line"><span id="sourceBadge" class="source-badge">-</span><span id="footerInfo"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="timeline-bar">
+          <button id="firstBtn" title="开局">|<</button>
+          <button id="prevBtn" title="后退">‹</button>
+          <input id="timeline" type="range" min="0" max="0" value="0">
+          <button id="nextBtn" title="前进">›</button>
+          <button id="lastBtn" title="终局">>|</button>
+          <span id="progressLabel" class="progress-label">0 / 0</span>
+        </div>
+      </section>
+
+      <nav class="controls">
+        <button id="prevKyoku">&lt; 上一局</button>
+        <button id="nextKyoku">下一局 &gt;</button>
+        <button id="prevError">&lt; 上一错误</button>
+        <button id="nextError">下一错误 &gt;</button>
+        <button id="prevDiscard">&lt; 上一切牌</button>
+        <button id="nextDiscard">下一切牌 &gt;</button>
+        <button id="backBtn">&lt; 后退</button>
+        <button id="forwardBtn">前进 &gt;</button>
+        <button id="openOptions">选项</button>
+        <button id="aboutBtn">关于</button>
+      </nav>
+
+      <aside class="analysis-panel">
+        <div class="move-head">
+          <div class="move-line"><span class="who">玩家</span><span id="actualTile" class="tile-slot"></span></div>
+          <div class="move-line"><span id="modelName" class="who">Mortal</span><span id="adviceTile" class="tile-slot"></span></div>
+        </div>
+        <div class="ops-head"><span>操作</span><span>Q</span><span>P</span></div>
+        <div id="optionRows" class="option-rows"><p class="muted">分析后显示候选打法</p></div>
+        <div id="verdict" class="verdict"><p class="muted">等待分析…</p></div>
+        <div id="compare" class="compare"></div>
+        <div class="shortcut-hint">Q / ← 上一步　P / → 下一步</div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="modal" id="optionsModal" hidden>
+    <div class="modal-box">
+      <div class="modal-title"><span>选项</span><button id="closeOptions" class="close">×</button></div>
+      <div class="modal-body">
+        <label class="modal-field">牌谱目录
+          <span class="field-line"><input id="dirInput" type="text" spellcheck="false"><button id="refreshFiles">刷新</button></span>
+        </label>
+        <label class="modal-field">导入本地 JSON
+          <input id="fileInput" type="file" accept=".json,.mjson,application/json">
+        </label>
+        <div class="modal-field">
+          <div class="modal-row"><span>分析模型（可多选）</span>
+            <span><button id="selectAllModels" class="link">全选</button><button id="clearModels" class="link">清空</button></span>
+          </div>
+          <div id="modelList" class="model-list"><span class="muted">加载中…</span></div>
+        </div>
+        <div class="modal-field"><span class="muted">三人模型在四人牌谱中自动禁用；选中多个模型时可在分析面板下方对比。</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="aboutModal" hidden>
+    <div class="modal-box about-box">
+      <div class="modal-title"><span>关于</span><button id="closeAbout" class="close">×</button></div>
+      <div class="modal-body about-body">
+        <p>本地麻将牌谱复盘工具。使用 Mortal 模型对每一手决策给出建议、Q 值与权重，并与牌谱实际打法对比。</p>
+        <p>支持 MJAI (.mjson)、雀魂原生 JSON、天凤 tenhou.net/6 三种牌谱格式。模型权重读取自 <code>models/</code> 目录。</p>
+        <p>牌面 SVG 取自 Killer Mortal Reviewer 使用的雀魂风格牌图资源，已随工具本地保存。</p>
+        <p>版本：2026-12-06 中央信息样式版（切换座位自动重分析）。若界面仍是旧样子，请按 Ctrl+F5 强制刷新。</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
